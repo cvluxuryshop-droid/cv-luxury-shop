@@ -2,7 +2,7 @@
    CV LUXURY SHOP - Premium Design System
    ======================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+/* Fonts are loaded with a <link> in each page's <head> (an @import here would delay them until this file arrives) */
 
 /* ── CSS Custom Properties ── */
 :root {
