@@ -24,7 +24,10 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"></noscript>
+  <link rel="preload" as="image" href="img/hero-banner.webp?v=2" fetchpriority="high">
+  <link rel="preload" as="fetch" href="/api/products?pub=1" crossorigin>
+  <link rel="stylesheet" href="style.css?v=18">
   
   <!-- Schema.org structured data -->
   <script type="application/ld+json">
@@ -200,7 +203,7 @@
     <div class="container">
       <div class="hero__banner">
         <a href="#shop" aria-label="Shop our collection">
-          <img src="img/hero-banner.webp?v=2" alt="CV Luxury Shop - Step into luxury. Premium quality flip flops and sandals" width="1600" height="595">
+          <img src="img/hero-banner.webp?v=2" fetchpriority="high" alt="CV Luxury Shop - Step into luxury. Premium quality flip flops and sandals" width="1600" height="595">
         </a>
       </div>
     </div>

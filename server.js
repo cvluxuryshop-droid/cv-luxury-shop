@@ -561,8 +561,23 @@ app.use((req, res, next) => {
 });
 
 // ── Static site ──
-// `extensions: ['html']` lets /admin, /checkout, /product resolve to the .html files
-app.use(express.static(__dirname, { extensions: ['html'] }));
+// The site is served from the project folder, so keep the backend's own files private
+app.use((req, res, next) => {
+  if (/^\/(server\.js|package(-lock)?\.json|node_modules(\/|$))/i.test(req.path)) return res.sendStatus(404);
+  next();
+});
+// `extensions: ['html']` lets /admin, /checkout, /product resolve to the .html files.
+// Browser caching: pages always revalidate (a new deploy shows at once); files the pages link
+// with ?v=N are kept 30 days (bump N whenever such a file changes); anything else for a day.
+app.use(express.static(__dirname, {
+  extensions: ['html'],
+  cacheControl: false,
+  setHeaders(res, file) {
+    if (/\.html$/i.test(file)) res.set('Cache-Control', 'no-cache');
+    else if (res.req && res.req.query.v) res.set('Cache-Control', 'public, max-age=2592000');
+    else res.set('Cache-Control', 'public, max-age=86400');
+  }
+}));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 // ── Start ──
