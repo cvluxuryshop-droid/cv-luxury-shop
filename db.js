@@ -158,6 +158,9 @@ const pixelReady = new Promise(r => { _pixelResolve = r; });
 function initPixel(id) {
   if (window.fbq) return;
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  // Without this, Meta's automatic matching reads the shop's own email (footer/menu mailto link)
+  // and sends it as EVERY visitor's email, which ruins event matching. Events here are all sent manually.
+  fbq('set', 'autoConfig', false, id);
   fbq('init', id);
   // PageView goes out right away so it always precedes ViewContent / AddToCart queued earlier
   sendPixelEvent('PageView', {}, newEventId(), true);
