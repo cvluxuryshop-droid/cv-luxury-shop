@@ -162,6 +162,7 @@ async function placeOrder() {
     return;
   }
 
+  await setPixelUserData(order.customer); // Meta advanced matching (hashed)
   trackPixel('Purchase', {
     content_ids: order.items.map(i => String(i.id)), content_type: 'product',
     contents: order.items.map(i => ({ id: String(i.id), quantity: i.qty, item_price: i.price })),

@@ -152,16 +152,51 @@ async function dbSaveSettings(s) {
 }
 
 // ── Meta Pixel (ID is set in admin → Settings) ──
-let _pixelResolve;
+let _pixelResolve, _pixelId = '';
 const pixelReady = new Promise(r => { _pixelResolve = r; });
+
+// ── Manual advanced matching ──
+// Customer details from checkout, kept ONLY as SHA-256 hashes in this browser so later visits match too.
+// Normalised exactly like server.js (trim + lowercase, phone as 8801XXXXXXXXX) so browser and server agree.
+const UD_KEY = 'cv_ud';
+const UD_FIELDS = ['ph', 'fn', 'ln', 'ct', 'country', 'external_id'];
+function savedUserData() {
+  try {
+    const u = JSON.parse(localStorage.getItem(UD_KEY) || '{}') || {};
+    const out = {};
+    UD_FIELDS.forEach(k => { if (/^[a-f0-9]{64}$/.test(u[k] || '')) out[k] = u[k]; });
+    return out;
+  } catch (e) { return {}; }
+}
+async function sha256(v) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(v).trim().toLowerCase()));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// Call with { name, phone, area } when the customer places an order
+async function setPixelUserData(c) {
+  try {
+    if (!(window.crypto && crypto.subtle)) return;
+    const d = String(c.phone || '').replace(/\D/g, '');
+    const phone = d.startsWith('0') ? '88' + d : d;
+    const [first, ...rest] = String(c.name || '').trim().split(/\s+/);
+    const ud = { country: await sha256('bd') };
+    if (phone) ud.ph = ud.external_id = await sha256(phone);
+    if (first) ud.fn = await sha256(first);
+    if (rest.length) ud.ln = await sha256(rest.join(' '));
+    if (c.area === 'inside') ud.ct = await sha256('dhaka');
+    localStorage.setItem(UD_KEY, JSON.stringify(ud));
+    if (await pixelReady && window.fbq && _pixelId) fbq('init', _pixelId, ud); // updates the data on later events
+  } catch (e) { /* tracking must never break checkout */ }
+}
 
 function initPixel(id) {
   if (window.fbq) return;
+  _pixelId = id;
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   // Without this, Meta's automatic matching reads the shop's own email (footer/menu mailto link)
   // and sends it as EVERY visitor's email, which ruins event matching. Events here are all sent manually.
   fbq('set', 'autoConfig', false, id);
-  fbq('init', id);
+  fbq('init', id, savedUserData()); // returning customers: hashed details from their last order
   // PageView goes out right away so it always precedes ViewContent / AddToCart queued earlier
   sendPixelEvent('PageView', {}, newEventId(), true);
 }
@@ -199,7 +234,7 @@ function sendPixelEvent(name, params, eventID, serverToo) {
     const ids = fbIdentifiers();
     fetch('/api/track', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, // keepalive survives page navigation
-      body: JSON.stringify({ event_name: name, event_id: eventID, event_source_url: ids.url, fbp: ids.fbp, fbc: ids.fbc, custom_data: params })
+      body: JSON.stringify({ event_name: name, event_id: eventID, event_source_url: ids.url, fbp: ids.fbp, fbc: ids.fbc, ud: savedUserData(), custom_data: params })
     }).catch(() => {});
   };
   // _fbp is normally set already (server sets it on page load); only wait for it on the very first hit
