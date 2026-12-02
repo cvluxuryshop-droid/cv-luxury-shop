@@ -286,11 +286,17 @@ app.post('/api/track', (req, res) => {
   const b = req.body || {};
   if (!TRACK_EVENTS.includes(b.event_name) || !b.event_id) return;
   const c = b.custom_data || {};
+  // hashed details of a returning customer (saved in their browser at checkout); only SHA-256 hex accepted
+  const ud = {};
+  for (const k of ['ph', 'fn', 'ln', 'ct', 'country', 'external_id']) {
+    const v = b.ud && b.ud[k];
+    if (typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)) ud[k] = [v];
+  }
   sendCapi(req, [{
     event_name: b.event_name,
     event_id: String(b.event_id).slice(0, 64),
     event_source_url: String(b.event_source_url || '').slice(0, 500),
-    user_data: { fbp: b.fbp || undefined, fbc: b.fbc || undefined },
+    user_data: { ...ud, fbp: b.fbp || undefined, fbc: b.fbc || undefined },
     custom_data: {
       content_ids: Array.isArray(c.content_ids) ? c.content_ids.slice(0, 50).map(String) : undefined,
       content_name: c.content_name ? String(c.content_name).slice(0, 200) : undefined,
