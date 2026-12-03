@@ -109,6 +109,10 @@ function addToCart(productId, qty = 1) {
   saveCart();
   updateCartUI();
   showToast(`${product.name} added to cart!`);
+  // Meta Pixel + GA4 (this replaces data.js's addToCartShared on the homepage, so track here)
+  if (typeof trackPixel === 'function') {
+    trackPixel('AddToCart', { content_ids: [String(productId)], content_name: product.name, content_type: 'product', value: product.price * qty, currency: 'BDT' });
+  }
 }
 
 function buyNow(productId) {
