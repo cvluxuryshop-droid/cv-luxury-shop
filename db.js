@@ -197,6 +197,11 @@ function initPixel(id) {
   // and sends it as EVERY visitor's email, which ruins event matching. Events here are all sent manually.
   fbq('set', 'autoConfig', false, id);
   fbq('init', id, savedUserData()); // returning customers: hashed details from their last order
+  // Events Manager's Event Setup Tool has click rules ("Place Order" → Purchase, "Buy Now" → InitiateCheckout).
+  // They send a second copy of events this code already sends, without event_id, so Meta counts them twice
+  // (and the Purchase goes out even if the order fails). Meta's config re-adds the rules after it loads,
+  // so clear them right before every click is handled (capture phase runs before the pixel's listener).
+  window.addEventListener('click', () => { try { fbq('set', 'estRules', id, []); } catch (e) {} }, true);
   // PageView goes out right away so it always precedes ViewContent / AddToCart queued earlier
   sendPixelEvent('PageView', {}, newEventId(), true);
 }
